@@ -1,0 +1,34 @@
+server:
+  port: 8083
+  shutdown: graceful
+spring:
+  application.name: shipment-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/shipment_db}
+    username: ${DB_USER:courierdesk}
+    password: ${DB_PASSWORD}
+    hikari.maximum-pool-size: 20
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+logging.pattern.level: "%5p [%X{requestId:-}] [%thread]"
+app:
+  jwt-secret: ${JWT_SECRET}
+  internal-key: ${INTERNAL_KEY}
+
+app.courier:
+  url: ${COURIER_URL:http://localhost:8090}
+  api-key: ${COURIER_API_KEY:dev-courier-key}
+app.rate-url: ${RATE_URL:http://localhost:8082}
+app.tracking-url: ${TRACKING_URL:http://localhost:8084}
+app.bulk:
+  workers: 10
+  queue-capacity: 50
+spring.servlet.multipart.max-file-size: 1MB
+---
+spring:
+  config.activate.on-profile: local
+  datasource.password: courierdesk
+app:
+  jwt-secret: local-dev-only-jwt-secret-change-me-32b
+  internal-key: local-dev-internal-key

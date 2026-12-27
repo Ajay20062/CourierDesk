@@ -1,0 +1,38 @@
+server:
+  port: 8084
+  shutdown: graceful
+spring:
+  application.name: tracking-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tracking_db}
+    username: ${DB_USER:courierdesk}
+    password: ${DB_PASSWORD}
+    hikari.maximum-pool-size: 20
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    properties:
+      mail.smtp.connectiontimeout: 3000
+      mail.smtp.timeout: 3000
+      mail.smtp.writetimeout: 3000
+logging.pattern.level: "%5p [%X{requestId:-}] [%thread]"
+app:
+  jwt-secret: ${JWT_SECRET}
+  internal-key: ${INTERNAL_KEY}
+
+app.courier:
+  url: ${COURIER_URL:http://localhost:8090}
+  api-key: ${COURIER_API_KEY:dev-courier-key}
+app.shipment-url: ${SHIPMENT_URL:http://localhost:8083}
+app.tracking-pool-size: 5
+app.check-interval-seconds: ${CHECK_SECONDS:120}
+---
+spring:
+  config.activate.on-profile: local
+  datasource.password: courierdesk
+app:
+  jwt-secret: local-dev-only-jwt-secret-change-me-32b
+  internal-key: local-dev-internal-key

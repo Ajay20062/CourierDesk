@@ -1,0 +1,90 @@
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: courierdesk
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U courierdesk -d tracking_db"]
+      interval: 3s
+      retries: 30
+  mailpit:
+    image: axllent/mailpit
+    ports: ["127.0.0.1:8025:8025"]
+  courier-simulator:
+    build: {context: ., args: {MODULE: courier-simulator}}
+    restart: unless-stopped
+    environment:
+      COURIER_API_KEY: ${COURIER_API_KEY:?}
+  auth-service:
+    build: {context: ., args: {MODULE: auth-service}}
+    restart: unless-stopped
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?}
+      DB_URL: jdbc:postgresql://postgres:5432/auth_db
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      INTERNAL_KEY: ${INTERNAL_KEY:?}
+    depends_on:
+      postgres: {condition: service_healthy}
+  rate-service:
+    build: {context: ., args: {MODULE: rate-service}}
+    restart: unless-stopped
+    environment:
+      COURIER_API_KEY: ${COURIER_API_KEY:?}
+      COURIER_URL: http://courier-simulator:8090
+      DB_URL: jdbc:postgresql://postgres:5432/rate_db
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      INTERNAL_KEY: ${INTERNAL_KEY:?}
+    depends_on:
+      postgres: {condition: service_healthy}
+  shipment-service:
+    build: {context: ., args: {MODULE: shipment-service}}
+    restart: unless-stopped
+    environment:
+      COURIER_API_KEY: ${COURIER_API_KEY:?}
+      COURIER_URL: http://courier-simulator:8090
+      RATE_URL: http://rate-service:8082
+      TRACKING_URL: http://tracking-service:8084
+      DB_URL: jdbc:postgresql://postgres:5432/shipment_db
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      INTERNAL_KEY: ${INTERNAL_KEY:?}
+    depends_on:
+      postgres: {condition: service_healthy}
+  tracking-service:
+    build: {context: ., args: {MODULE: tracking-service}}
+    restart: unless-stopped
+    environment:
+      COURIER_API_KEY: ${COURIER_API_KEY:?}
+      COURIER_URL: http://courier-simulator:8090
+      SHIPMENT_URL: http://shipment-service:8083
+      MAIL_HOST: mailpit
+      DB_URL: jdbc:postgresql://postgres:5432/tracking_db
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      INTERNAL_KEY: ${INTERNAL_KEY:?}
+    depends_on:
+      postgres: {condition: service_healthy}
+  gateway:
+    build: {context: ., args: {MODULE: gateway}}
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?}
+      AUTH_URL: http://auth-service:8081
+      RATE_URL: http://rate-service:8082
+      SHIPMENT_URL: http://shipment-service:8083
+      TRACKING_URL: http://tracking-service:8084
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    ports: ["80:80"]
+    depends_on: [gateway]
+volumes:
+  pgdata:

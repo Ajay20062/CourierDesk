@@ -1,0 +1,11 @@
+server:
+  port: 8090
+spring:
+  application.name: courier-simulator
+  threads.virtual.enabled: true
+sim:
+  api-key: ${COURIER_API_KEY:dev-courier-key}
+  status-step-seconds: ${SIM_STEP_SECONDS:120}
+  alpha: {rate-delay-ms: 800, booking-delay-ms: 500, failure-rate: 0}
+  bravo: {rate-delay-ms: 1500, booking-delay-ms: 500, failure-rate: 0}
+  charlie: {rate-delay-ms: 2500, booking-delay-ms: 500, failure-rate: 0.2}

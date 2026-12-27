@@ -1,0 +1,28 @@
+server:
+  port: 8081
+  shutdown: graceful
+spring:
+  application.name: auth-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/auth_db}
+    username: ${DB_USER:courierdesk}
+    password: ${DB_PASSWORD}
+    hikari.maximum-pool-size: 20
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+  flyway.placeholders:
+    adminEmail: ${ADMIN_EMAIL:admin@courierdesk.local}
+    adminPasswordHash: ${ADMIN_PASSWORD_HASH}
+logging.pattern.level: "%5p [%X{requestId:-}] [%thread]"
+app:
+  jwt-secret: ${JWT_SECRET}
+  internal-key: ${INTERNAL_KEY}
+---
+spring:
+  config.activate.on-profile: local
+  datasource.password: courierdesk
+app:
+  jwt-secret: local-dev-only-jwt-secret-change-me-32b
+  internal-key: local-dev-internal-key
+spring.flyway.placeholders.adminPasswordHash: "$2a$10$dVjr083zJy724X7Sas1I1e2IFb0X/1Llq6om2UgZ8gCna2Yd56UE2"
